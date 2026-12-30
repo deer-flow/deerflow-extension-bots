@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: deer-flow/deer-flow-devops
-          ref: ee9d2ffc3e410bdff6600243129ea4111ba89f38
+          ref: 69cea7249662fa5673b588d937626bbeee1b96b1
           persist-credentials: false
           path: version-tools
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -46,35 +46,35 @@ jobs:
             echo "Release candidate refresh requires main." >&2
             exit 1
           fi
-          test "$(git -C version-tools rev-parse HEAD)" = ee9d2ffc3e410bdff6600243129ea4111ba89f38
+          test "$(git -C version-tools rev-parse HEAD)" = 69cea7249662fa5673b588d937626bbeee1b96b1
           python3 version-tools/scripts/host_policy.py extension/.github/deerflow-compatibility.toml >> "$GITHUB_OUTPUT"
 
   compatible-release:
     needs: host-policy
     if: github.event_name != 'workflow_dispatch' || !inputs.verify_release_candidate
-    uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-ci.yml@ee9d2ffc3e410bdff6600243129ea4111ba89f38
+    uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-ci.yml@69cea7249662fa5673b588d937626bbeee1b96b1
     with:
       host_ref: ${{ needs.host-policy.outputs.host_ref }}
       release_check: ${{ needs.host-policy.outputs.release_check == 'true' }}
-      devops_ref: ee9d2ffc3e410bdff6600243129ea4111ba89f38
+      devops_ref: 69cea7249662fa5673b588d937626bbeee1b96b1
   version-compatibility:
     needs: host-policy
     if: >-
       !cancelled() && (github.event_name == 'pull_request' ||
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_release_candidate))
-    uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-version-ci.yml@ee9d2ffc3e410bdff6600243129ea4111ba89f38
+    uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-version-ci.yml@69cea7249662fa5673b588d937626bbeee1b96b1
     with:
       host_ref: ${{ needs.host-policy.outputs.host_ref }}
       required_stable_refs: ${{ needs.host-policy.outputs.required_stable_refs }}
       release_check: ${{ needs.host-policy.outputs.release_check == 'true' }}
-      devops_ref: ee9d2ffc3e410bdff6600243129ea4111ba89f38
+      devops_ref: 69cea7249662fa5673b588d937626bbeee1b96b1
       force_candidate: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_release_candidate }}
   current-main:
     needs: host-policy
     if: github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.verify_release_candidate)
-    uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-ci.yml@ee9d2ffc3e410bdff6600243129ea4111ba89f38
+    uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-ci.yml@69cea7249662fa5673b588d937626bbeee1b96b1
     with:
       host_ref: main
       release_check: ${{ needs.host-policy.outputs.release_check == 'true' }}
-      devops_ref: ee9d2ffc3e410bdff6600243129ea4111ba89f38
+      devops_ref: 69cea7249662fa5673b588d937626bbeee1b96b1
