@@ -72,7 +72,7 @@ jobs:
       force_candidate: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_release_candidate }}
   current-main:
     needs: host-policy
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.verify_release_candidate)
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.verify_release_candidate)
     uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-ci.yml@ee9d2ffc3e410bdff6600243129ea4111ba89f38
     with:
       host_ref: main
