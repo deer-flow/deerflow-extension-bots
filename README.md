@@ -89,7 +89,7 @@ botctl() { "$HOME/bot-host/current/deploy/botctl" --instance "$HOME/bot" "$@"; }
 botctl init
 ```
 
-`image` builds the container of the Bots. It says so if the image exists already; that is fine. Now write the settings, with your model and its address. `self_enroll = true` lets every account of this DeerFlow use Bots, and all Bots use your model key. If others can register at your DeerFlow, leave that line out and [add each account yourself](https://github.com/YukoOshima/deerflow-bot-host/blob/main/OWNER.md#deploy) instead of step 3.
+`image` builds the container of the Bots. It says so if the image exists already; that is fine. Now write the settings, with your model and its address. `self_enroll = true` lets every account of this DeerFlow use Bots, and all Bots use your model key. If others can register at your DeerFlow, leave that line out and [add each account yourself](https://github.com/YukoOshima/deerflow-bot-host/blob/main/OWNER.md#deploy) instead of step 3. The line needs a Bot Host with commit `f2f218a` or later; an older one does not start with it and says `invalid names or types in [edge]`.
 
 ```sh
 cat > "$HOME/bot/config.toml" <<'END'
@@ -187,6 +187,7 @@ Confirmed in DeerFlow `0995c4653`:
 
 Limits of the page itself:
 
+- **A click on Allow Bots can leave a spare token.** If DeerFlow creates the token but its answer is lost, or if the revocation of an unused token fails, that token can stay valid for up to 90 days. The page cannot show or revoke it. [Accounts and tokens](https://github.com/YukoOshima/deerflow-bot-host/blob/main/OWNER.md) says how to find it.
 - **Language change.** The host mounts the surface again when the language changes (`frontend/src/components/workspace/plugin-surfaces.tsx`, the effect of `Surface`). The open Bot and every draft are lost.
 - **Drafts.** Unsent messages, the form for a new Bot, unsaved settings and an Item change without a sure result stay while the page is open. Unsaved settings keep the version that they were opened with, so they cannot replace newer ones. A reload, or a change of the account, forgets all of them.
 - **Markdown.** `static/markdown.mjs` covers what models usually write: headings, lists, quotes, tables, code, emphasis and links. It is not all of CommonMark, and it has no formulas and no colors in code. HTML stays text. A picture from another server is shown as a link, so that reading a reply tells no server about it.
