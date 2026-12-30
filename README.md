@@ -57,7 +57,7 @@ You need Git, `uv`, Node.js 22 or newer, pnpm, nginx, a running Docker, and the 
 
 ### 1. DeerFlow
 
-Skip this if you have a checkout of `main` with a `config.yaml`.
+Skip this if you have a checkout of `main` with a `config.yaml`. If it is not in `$HOME/deer-flow`, use its path in steps 2 and 3 instead.
 
 ```sh
 cd "$HOME"
@@ -98,7 +98,9 @@ The button gives the Bot Host a token of your account. The Host needs one becaus
 
 ### By hand
 
-[Install the Bot Host](https://github.com/YukoOshima/deerflow-bot-host/blob/main/DEPLOY.md) with a desk, an `owner_gateway` and a `workspace_origin`. Then install the page in the DeerFlow checkout, and answer `y`:
+[Install the Bot Host](https://github.com/YukoOshima/deerflow-bot-host/blob/main/DEPLOY.md) with a desk, an `owner_gateway` and a `workspace_origin`. For the **Allow Bots** button, also set `self_enroll = true` under `[edge]`. Every account of this DeerFlow can then use Bots with your model key. Without it, add each account as in step 3. A Bot Host from before this setting does not start with it and says `invalid names or types in [edge]`; upgrade it first.
+
+Then install the page in the DeerFlow checkout, and answer `y`:
 
 ```sh
 make extension-install SOURCE="git+https://github.com/deer-flow/deerflow-extension-bots"
