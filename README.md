@@ -34,7 +34,8 @@ The recording uses a real model. Waiting times are shortened. There is also a [s
 
 | Page | What it does |
 | --- | --- |
-| Create | A face (color, shape or a picture), an optional name and task, four suggestions. The rest has defaults: the Host's model, no skills, every offered tool except `bash` and `external_write`. It is the first page of an account without a Bot. |
+| Allow | Shown first to an account that has no access yet, if the operator lets accounts allow themselves |
+| Create | A face (color, shape or a picture), an optional name and task, four suggestions. The rest has defaults: the Host's model, no skills, every offered tool except `bash` and `external_write`. |
 | List | One card for each Bot with its state. |
 | Chat | History, sending, the live reply, joining a reply again, three starters in an empty chat, blocked and paused Bots, retry of a stopped queue |
 | Settings | Face, name, instructions, model, skills, tools, MCP tools, deletion. Only a stopped Bot can be saved, and never over a change made elsewhere. |
@@ -88,7 +89,7 @@ botctl() { "$HOME/bot-host/current/deploy/botctl" --instance "$HOME/bot" "$@"; }
 botctl init
 ```
 
-`image` builds the container of the Bots. It says so if the image exists already; that is fine. Now write the settings, with your model and its address:
+`image` builds the container of the Bots. It says so if the image exists already; that is fine. Now write the settings, with your model and its address. `self_enroll = true` lets every account of this DeerFlow use Bots, and all Bots use your model key. If others can register at your DeerFlow, leave that line out and [add each account yourself](https://github.com/YukoOshima/deerflow-bot-host/blob/main/OWNER.md#deploy) instead of step 3. The line needs a Bot Host with commit `f2f218a` or later; an older one does not start with it and says `invalid names or types in [edge]`.
 
 ```sh
 cat > "$HOME/bot/config.toml" <<'END'
@@ -96,6 +97,7 @@ cat > "$HOME/bot/config.toml" <<'END'
 backend = "docker"
 idle_seconds = 300
 owner_gateway = "http://127.0.0.1:8001"
+self_enroll = true
 
 [desk]
 enabled = true
@@ -123,24 +125,9 @@ If port 8787 is taken, choose another one here and in `desk_url`.
 
 ### 3. Allow your account
 
-The Bot Host runs Bots only for accounts that the operator added. It needs a token of the account, to ask DeerFlow whether the account is still active. DeerFlow has no page for tokens yet. While signed in at <http://localhost:2026>, open the console of the browser and run:
+Reload <http://localhost:2026>, open **Bots** in the sidebar and press **Allow Bots**. The first reply takes longer, because the Bot has to start.
 
-```js
-fetch('/api/v1/auth/pats', {
-  method: 'POST',
-  headers: {'Content-Type': 'application/json', 'X-CSRF-Token': document.cookie.match(/csrf_token=([^;]+)/)[1]},
-  body: JSON.stringify({name: 'Bot Host', scopes: ['subagents:read'], expires_in_days: 90}),
-}).then(r => r.json()).then(r => r.token ?? r)
-```
-
-It prints a token that starts with `dfp_`. Store it the same way, then add the account:
-
-```sh
-(umask 077 && cat > "$HOME/bot/secrets/owner-token")
-botctl call host enroll-owner "$HOME/bot/secrets/owner-token"
-```
-
-Reload the page and open **Bots** in the sidebar. The first reply takes longer, because the Bot has to start. After 90 days the token ends and the Bots pause; replace the file with a new token to go on. Every other user needs a token file of their own.
+The button gives the Bot Host a token of your account. The Host needs one because Bots also work while you are away: it asks DeerFlow with this token whether the account is still active. The token is valid for 90 days. After that the Bots pause, and the page shows the button again.
 
 ### If something does not work
 
@@ -148,8 +135,7 @@ Reload the page and open **Bots** in the sidebar. The first reply takes longer, 
 | --- | --- |
 | No **Bots** in the sidebar | `make extension-list` must show `bots enabled`. Look for `extension` in `logs/gateway.log`; a missing `desk_url` is reported there. Restart DeerFlow after every change of `plugins:`. |
 | "Bot Host is not available" | `botctl status` must show `edge` and `desk` as `running`. The port in `desk_url` must be the one under `[desk]`. The output of both is in `~/bot/log`. |
-| "You have no access to Bots here" when you create a Bot | Step 3 is missing for this account, or its token ended. |
-| "You have no access to Bots here" as soon as the page opens | The address in the browser must be `workspace_origin`, here `http://localhost:2026`. Restart the Bot Host after a change. |
+| "You have no access to Bots here" | The address in the browser must be `workspace_origin`, here `http://localhost:2026`. If it is, `self_enroll` is off and the operator has not added this account. Restart the Bot Host after a change. |
 | `make dev-daemon` says that port 8001 is in use right after `make stop` | Wait half a minute. |
 
 More about the Bot Host: [settings, upgrades and backups](https://github.com/YukoOshima/deerflow-bot-host/blob/main/DEPLOY.md), and [accounts and tokens](https://github.com/YukoOshima/deerflow-bot-host/blob/main/OWNER.md). `DEER_FLOW_INTERNAL_BOT_DESK_URL`, which is described there, is not needed for this extension.
@@ -160,8 +146,9 @@ More about the Bot Host: [settings, upgrades and backups](https://github.com/Yuk
 browser page --> Next.js proxy or nginx --> Gateway, /api/extensions/bots/<operation> --> desk.py --> host.py
 ```
 
-- `router.py` forwards a fixed list of operations: `bots`, `history`, `send`, `stream`, `options`, `create`, `update`, `delete`, `retry`, `files`, `file`, `items` and `item`. The page uses all of them. The route builds the request for the desk from nothing: the account from `resolve_principal`, the browser's `Origin`, the two session cookies, the CSRF header, and a JSON body with exactly the known fields and types. A body has at most 8 KiB, or 32 KiB for `create` and `update` because of the picture.
+- `router.py` forwards a fixed list of operations: `access`, `connect`, `bots`, `history`, `send`, `stream`, `options`, `create`, `update`, `delete`, `retry`, `files`, `file`, `items` and `item`. The page uses all of them. The route builds the request for the desk from nothing: the account from `resolve_principal`, the browser's `Origin`, the two session cookies, the CSRF header, and a JSON body with exactly the known fields and types. A body has at most 8 KiB, or 32 KiB for `create` and `update` because of the picture.
 - `create` needs an `id`, a UUID. After an unknown end the page repeats the same request with the same `id`, also after the form was left and opened again, so it never makes a second Bot. A reload of the browser forgets it. See [the desk](https://github.com/YukoOshima/deerflow-bot-host/blob/main/README.md#native-deerflow-workspace).
+- `access` says whether the account may have Bots: `ready`, `needed` or `closed`. The page asks once, if there is no Bot or if one is on hold. `connect` is the button **Allow Bots**. The desk creates the token with the session of the user and hands it to the Host. This route passes on the state only, so the token never reaches the browser. An older desk answers 404, and the page then works as before.
 - The desk decides about access, as before. It asks the Gateway about the session on every request and every 30 seconds of an open stream.
 - `static/` has 15 plain modules without a build step or a framework; `page.mjs` is the entry. All state is inside `mount`, because the browser imports the module once per document and keeps it after a sign-out.
 
@@ -174,14 +161,15 @@ browser page --> Next.js proxy or nginx --> Gateway, /api/extensions/bots/<opera
 | 403 `no_access` | The desk refused | Forgets everything and says so |
 | 409 `conflict`, 400 `invalid` | The desk or the route: unknown Bot, the turn is over, or a message or change that is not accepted | Asks for the history again. After sending, says that the message was not accepted |
 | 422 `limit` | Only for `create`: the account has 20 Bots, and nothing was stored | Keeps the entries and asks the user to delete a Bot first |
+| 501 `unsupported` | For `access` and `connect`: an older desk | Goes on without the button |
 | 404 `missing`, 413 `large`, 501 `unsupported` | Only for `files` and `file`: no such file, a file of more than 5 MB, or a Host that cannot show files. An older desk answers `files` with 404, which is `unsupported` too. | Says so. The chat goes on |
 | 503 `unavailable` | No usable answer of the desk | Keeps the page and says so. It repeats reads and joins by itself, and never a message or a change. For `update`, `delete` and `retry` this code means that nothing was done, and the page offers the same action again |
 | 412 `stale` | The settings or the Bot changed since the page read them | Settings: keeps the draft, blocks saving, and offers to load the current settings. Items: closes them |
-| 504 `no_answer` | Only for `create`, `update`, `delete`, `retry`, `items` and `item`: the desk got the request, and no answer came back. The change may be stored. | Says that the end is unknown. `create` and `item` are repeated with the same body, and only by a click. `update` and `delete` read the list again. `retry` is not offered again before the Host gives a new token |
+| 504 `no_answer` | Only for `connect`, `create`, `update`, `delete`, `retry`, `items` and `item`: the desk got the request, and no answer came back. The change may be stored. | Says that the end is unknown. `create` and `item` are repeated with the same body, and only by a click. `update` and `delete` read the list again. `retry` is not offered again before the Host gives a new token |
 
 **Items.** A refusal of `items` or `item` by the desk also has `outcome`: `unchanged` or `unknown`. It has `error` with the reason from the [Item API](https://github.com/YukoOshima/deerflow-bot-host/blob/main/README.md#item-api-of-the-desk), if the desk gave a known one. If the Bot refused the change, `message` says why: 409, 422, or 404 with the code `refused`. Nothing else from the answer of the desk is passed on.
 
-**Waiting times.** The route waits 6 seconds for the list and the history, 15 for `send`, `stream`, `delete`, `retry` and `files`, 25 for `options`, `create`, `update` and `file`, and 55 for Items, which can wait behind a running turn. The page's own limit for Items is 60 seconds. The Next.js proxy ends a silent request after 30 seconds, so behind it a slow Item request ends with a 500 of the proxy, and its outcome is unknown. If the browser leaves early, the route ends its request to the desk, except for `stream`. This was tested with the fake desk only.
+**Waiting times.** The route waits 6 seconds for the list and the history, 15 for `access`, `send`, `stream`, `delete`, `retry` and `files`, 25 for `options`, `connect`, `create`, `update` and `file`, and 55 for Items, which can wait behind a running turn. The page's own limit for Items is 60 seconds. The Next.js proxy ends a silent request after 30 seconds, so behind it a slow Item request ends with a 500 of the proxy, and its outcome is unknown. If the browser leaves early, the route ends its request to the desk, except for `stream`. This was tested with the fake desk only.
 
 ## Limits
 
@@ -199,6 +187,7 @@ Confirmed in DeerFlow `0995c4653`:
 
 Limits of the page itself:
 
+- **A click on Allow Bots can leave a spare token.** If DeerFlow creates the token but its answer is lost, or if the revocation of an unused token fails, that token can stay valid for up to 90 days. The page cannot show or revoke it. [Accounts and tokens](https://github.com/YukoOshima/deerflow-bot-host/blob/main/OWNER.md) says how to find it.
 - **Language change.** The host mounts the surface again when the language changes (`frontend/src/components/workspace/plugin-surfaces.tsx`, the effect of `Surface`). The open Bot and every draft are lost.
 - **Drafts.** Unsent messages, the form for a new Bot, unsaved settings and an Item change without a sure result stay while the page is open. Unsaved settings keep the version that they were opened with, so they cannot replace newer ones. A reload, or a change of the account, forgets all of them.
 - **Markdown.** `static/markdown.mjs` covers what models usually write: headings, lists, quotes, tables, code, emphasis and links. It is not all of CommonMark, and it has no formulas and no colors in code. HTML stays text. A picture from another server is shown as a link, so that reading a reply tells no server about it.
