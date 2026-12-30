@@ -53,7 +53,7 @@ You need Git, `uv`, Node.js 22 or newer, pnpm, nginx, a running Docker, and the 
 - **DeerFlow version.** The page needs `requestBackend`, which came after the 2.2.0 release. DeerFlow 2.2.0 has `deerflow-extension-api` 0.2.9, so the package asks for 0.2.10 and that Gateway refuses it. Tested is `main` at `0995c4653`, `da3192c2b` and `9e30379a5` (all 0.2.16).
 - **Run DeerFlow with `make dev` or `make start`, not in Docker.** The Gateway reaches the Bot Host at `127.0.0.1` only, and a Gateway in a container has its own `127.0.0.1`.
 - **Linux was not tried.** There the Bot Host refuses Docker Bots with a real model. See its [limits](https://github.com/YukoOshima/deerflow-bot-host/blob/main/DEPLOY.md#configure).
-- The package is not on PyPI yet, so it is installed from GitHub.
+- **Package.** Releases are on [PyPI](https://pypi.org/project/deerflow-extension-bots/). The command in step 2 installs the newest commit from GitHub instead.
 
 ### 1. DeerFlow
 
@@ -103,7 +103,7 @@ The button gives the Bot Host a token of your account. The Host needs one becaus
 Then install the page in the DeerFlow checkout, and answer `y`:
 
 ```sh
-make extension-install SOURCE="git+https://github.com/deer-flow/deerflow-extension-bots"
+make extension-install SOURCE="deerflow-extension-bots==0.1.0"
 ```
 
 In the entry `bots` at the end of `config.yaml`, replace `config: {}` with `config: {desk_url: 'http://127.0.0.1:8787'}`, and restart DeerFlow. No host other than `127.0.0.1` is accepted.
