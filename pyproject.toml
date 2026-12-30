@@ -17,3 +17,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["deerflow_extension_bots"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/docs"]
