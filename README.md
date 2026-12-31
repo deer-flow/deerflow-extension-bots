@@ -103,7 +103,7 @@ The button gives the Bot Host a token of your account. The Host needs one becaus
 Then install the page in the DeerFlow checkout, and answer `y`:
 
 ```sh
-make extension-install SOURCE="deerflow-extension-bots==0.1.0"
+make extension-install SOURCE="deerflow-extension-bots==0.1.1"
 ```
 
 In the entry `bots` at the end of `config.yaml`, replace `config: {}` with `config: {desk_url: 'http://127.0.0.1:8787'}`, and restart DeerFlow. No host other than `127.0.0.1` is accepted.
