@@ -407,14 +407,29 @@ def test_a_browser_module_keeps_no_state_outside_its_mount(file):
     assert not re.search(r'localStorage|sessionStorage|indexedDB|innerHTML *=|\bwindow\b|globalThis', code)
 
 
+def relative_paths(code):
+    """Every quoted relative path, in a comment too. So the form and the line breaks of an import do not matter."""
+    return re.findall(r"""['"`](\.{1,2}/[^'"`]+)['"`]""", code)
+
+
+@pytest.mark.parametrize('code', [
+    "import {a} from '../page.mjs';", "import {\n  a,\n} from '../page.mjs';", "import {a}\n  from '../page.mjs'", 'import {a} from "../page.mjs";',
+    "import '../page.mjs';", "export * from '../page.mjs';", "export {a} from '../page.mjs';", "const page = () => import('../page.mjs');",
+    "import /* the page */ ('../page.mjs');"])
+def test_an_import_of_a_quoted_relative_path_is_seen_in_every_form(code):
+    assert relative_paths(code) == ['../page.mjs']
+
+
 def test_browser_modules_depend_in_one_direction():
     """The parts do not know the page, `ui`, `desk` and `markdown` know no part, and no module imports itself through others."""
-    imports = {file.relative_to(STATIC).as_posix(): [
-        (file.parent / target).resolve().relative_to(STATIC).as_posix() for target in re.findall(r"^import .* from '(.+)';$", file.read_text(), re.MULTILINE)]
-        for file in STATIC.rglob('*.mjs')}
+    root = STATIC.resolve()
+    imports = {file.relative_to(root).as_posix(): [
+        (file.parent / target).resolve().relative_to(root).as_posix() for target in relative_paths(file.read_text())]
+        for file in root.rglob('*.mjs')}
     below = {'ui': {'ui'}, 'desk': {'desk'}, 'markdown': {'markdown', 'ui'}, 'shell': {'shell', 'desk', 'ui'}, 'items': {'items', 'desk', 'ui'},
              'files': {'files', 'markdown', 'desk', 'ui'}, 'settings': {'settings', 'desk', 'ui'}, 'chat': {'chat', 'items', 'files', 'markdown', 'desk', 'ui'}}
     for file, targets in imports.items():
+        assert set(targets) <= imports.keys(), file  # './a.mjs?x' would be another module
         folder = file.rpartition('/')[0]
         assert not folder or {target.rpartition('/')[0] for target in targets} <= below[folder], file
         assert 'page.mjs' not in targets, file
