@@ -27,7 +27,7 @@ You need a Mac with a running Docker, Git, `uv`, Node.js 22 or newer, pnpm and n
 ```sh
 # 1. DeerFlow. Skip this if you have a checkout of `main` with a config.yaml.
 git clone https://github.com/bytedance/deer-flow.git
-make -C deer-flow setup
+make -C deer-flow config
 
 # 2. The Bot Host and this page. It asks a few questions first.
 git clone https://github.com/YukoOshima/deerflow-bot-host.git
@@ -41,6 +41,7 @@ Open <http://localhost:2026>, sign in, open **Bots** in the sidebar and press **
 
 - **DeerFlow must run outside Docker**, with `make dev` or `make start`. It needs `main`; release 2.2.0 is too old.
 - **All Bots use your model key.** The setup asks whether every account of this DeerFlow may use Bots. Answer no if people whom you do not trust can register. Then you [add each account](https://github.com/deer-flow/deerflow-extension-bots/blob/main/docs/install.md#accounts) yourself.
+- **The normal chats of DeerFlow need a model of their own.** Run `make -C deer-flow setup` to add one. The Bots do not use it.
 - **Allow Bots lasts 90 days.** After that the Bots pause until you press it again.
 
 Something does not work? See the [common problems](https://github.com/deer-flow/deerflow-extension-bots/blob/main/docs/install.md#if-something-does-not-work).
